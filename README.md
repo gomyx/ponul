@@ -1,33 +1,26 @@
 # ponul
 
-ponul handles ring map for geographic coordinates with no configuration and no third-party packages.
+Use ponul, a zero-setup Py CLI checker, to validate GeoJSON polygon loops in lat/lon data without installing extra libraries.
 
-ponul - ring map for geographic coordinates, in Python
+ponul: a GeoJSON linear-loop validator for latitude/longitude files
 
+## Why it exists
 
-## Links
+measuring across a globe differs from flat-plane geometry, so haversine is normally used as the estimate. Shapes spanning the 180th meridian also call for extra care.
 
-- [Releases](https://github.com/gomyx/ponul/releases) and [wiki](https://github.com/gomyx/ponul/wiki)
-
-## Motivation
-
-Background. Distance on a sphere is not Euclidean; haversine is the usual approximation. On top of that, polygons that cross the antimeridian need special handling.
-
-## Getting it
+## Setup
 
 ```sh
 pip install git+https://github.com/gomyx/ponul
 ```
+One stdlib-only file for Python 3.10+.
 
-Single file, standard library only. Works on Python 3.10 or newer.
-
-## Running it
+## Command line and library use
 
 ```sh
 python -m ponul sample.geo
 ```
-
-From code:
+As a library:
 
 ```python
 from main import run
@@ -35,51 +28,50 @@ from main import run
 code = run(["--fail-fast", "sample.geo"])
 raise SystemExit(code)
 ```
+Return codes: 0 all good, 1 problems, 2 input not readable.
 
-Exit codes: 0 clean, 1 findings, 2 unreadable input.
+## Command options
 
-## Flags
-
-| Option | Effect |
+| Switch | Behaviour |
 |---|---|
-| `-` | read from stdin |
-| `--format ndjson` | one JSON object per finding |
-| `--fail-fast` | stop at the first finding |
+| `-` | take input from standard input |
+| `--format ndjson` | one JSON record per problem |
+| `--fail-fast` | halt on the earliest problem |
 
-## What it catches
+## Checks performed
 
-- GeoJSON puts longitude before latitude, the reverse of most maps.
-- Degrees-minutes-seconds strings use several symbol conventions.
-- Ring winding order matters in GeoJSON RFC 7946.
+- Unlike the majority of maps, GeoJSON lists longitude first and latitude second.
+- There is more than one symbol style for writing degrees, minutes and seconds.
+- Under RFC 7946, the direction a GeoJSON ring is wound is significant.
 
-## Questions
+## Common queries
 
-**Will it modify my geographic coordinates?**
-No. `--write` creates a separate file and leaves the original alone.
+**Does it alter my source data?**
+No. `--write` outputs a new file; the source stays untouched.
 
-**Why one file?**
-So it can be vendored into a repo and reviewed in a few minutes.
+**What is the reason for a single source file?**
+Copy it in and audit it in minutes.
 
-**How big can inputs be?**
-Inputs are processed point by point, so size is bounded by disk, not memory.
+**Is there a size limit?**
+Points stream singly, so disk, not RAM, is the ceiling.
 
-**Is the ordering deterministic?**
-Findings are ordered by position, then by rule name.
+**Is report order repeatable?**
+Sorted by location, then rule name.
 
 
-## Known gaps
+## Limitations
 
-Malformed points are flagged, not repaired.
+Broken points get reported; they are not fixed for you.
 
-## Helping out
+## Contributing
 
-If it mis-reports something, attach the input; that is all I need.
+Wrong result? Just send the triggering file.
 
-## Notes on geographic coordinates
+## Background on coordinate data
 
-Distance on a sphere is not Euclidean; haversine is the usual approximation. Polygons that cross the antimeridian need special handling. GeoJSON puts longitude before latitude, the reverse of most maps. Degrees-minutes-seconds strings use several symbol conventions. Ring winding order matters in GeoJSON RFC 7946. WGS84 and web mercator coordinates look alike but are not interchangeable.
+Measuring across a globe differs from flat-plane geometry, so haversine is normally used as the estimate. Shapes spanning the 180th meridian call for extra care. Unlike the majority of maps, GeoJSON lists longitude first. There is more than one symbol style for degrees, minutes and seconds. Under RFC 7946, GeoJSON ring direction is significant. WGS84 and web mercator values resemble each other, yet one cannot stand in for the other.
 
-## Sample output
+## Example output
 
 ```
 ponul [repair] point #1: distance on a sphere is not Euclidean; haversine is the usua
@@ -90,15 +82,18 @@ ponul [repair] point #5: ring winding order matters in GeoJSON RFC 7946
 ponul [repair] point #6: WGS84 and web mercator coordinates look alike but are not in
 ponul [note] point #7: distance on a sphere is not Euclidean; haversine is the usua
 ```
+## How it is tested
 
-## Tests
+In tests/, each check has a sample and expected report, compared exactly. Every repaired defect adds one.
 
-Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
+## Design decisions
 
-## Choices made
+Behaviour is set by switches alone, without any settings file. Unclear cases are surfaced instead of guessed at. Results use stdout, errors stderr.
 
-Flags only, no config file. Ambiguity is reported, never guessed. Findings go to stdout, diagnostics to stderr.
+## Release history
 
-## History
+- v0.1.0: first tagged version.
 
-- v0.1.0: initial tagged release.
+## Further reading
+
+- [Downloads](https://github.com/gomyx/ponul/releases) plus the [project wiki](https://github.com/gomyx/ponul/wiki)
